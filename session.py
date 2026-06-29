@@ -7,7 +7,7 @@ from events import Event, EventType
 
 
 class Session:
-	def __init__(self, transport, protocol, store, reconnect=True, delay=1.5):
+	def __init__(self, transport, protocol, store, reconnect=True, delay=3):
 		self.transport = transport
 		self.protocol = protocol
 		self.store = store

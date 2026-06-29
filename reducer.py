@@ -15,7 +15,7 @@ def reduce(state: AppState, event: Event) -> AppState:
 	elif event.type == EventType.INFO:
 		state.status = event.text
 
-	elif event.type in (EventType.TX, EventType.RX, EventType.ERROR):
+	elif event.type in (EventType.TX, EventType.RX, EventType.DEBUG, EventType.WARN, EventType.ERROR, EventType.FATAL):
 		state.history.append(event)
 		state.selected_index = len(state.history) - 1
 

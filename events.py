@@ -8,8 +8,11 @@ from enum import Enum, auto
 class EventType(Enum):
 	TX = auto()
 	RX = auto()
+	DEBUG = auto()
 	INFO = auto()
+	WARN = auto()
 	ERROR = auto()
+	FATAL = auto()
 	CONNECT = auto()
 	DISCONNECT = auto()
 

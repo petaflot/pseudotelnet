@@ -7,9 +7,9 @@ logger = logging.getLogger(__name__)
 
 TERMINATOR = b"\r\n"
 
-class MonopolyServer(quart.Quart):
+class PocServer(quart.Quart):
 	@classmethod
-	async def init(cls, name = 'MonopolyServer'):
+	async def init(cls, name = 'PocServer'):
 		self = cls(name)
 		return self
 
@@ -70,7 +70,7 @@ class MonopolyServer(quart.Quart):
 
 
 async def main():
-	S = await MonopolyServer.init()
+	S = await PocServer.init()
 	await S.run()
 
 if __name__ == '__main__':

@@ -15,7 +15,10 @@ class TCPTransport:
 		self.reader, self.writer = await asyncio.open_connection(self.host, self.port)
 
 	async def send(self, data: bytes):
-		self.writer.write(data)
+		try:
+			self.writer.write(data)
+		except AttributeError:
+			pass	# TODO EventType.ERROR!
 		await self.writer.drain()
 
 	async def recv(self):
