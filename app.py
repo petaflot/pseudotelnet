@@ -7,14 +7,10 @@ from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.widgets import Input, Static
 
-from config import Config, Direction
-from history import History
-from widgets import HistoryPanel
-from protocol import TerminatedProtocol
-from transport import TCPTransport
+from ui.history import HistoryPanel
 
 
-class TCPClientApp(App):
+class TCPApp(App):
 	CSS = """
 	#root {
 		layout: grid;
@@ -42,13 +38,11 @@ class TCPClientApp(App):
 		("ctrl+c", "quit", "Quit"),
 	]
 
-	def __init__(self, config: Config):
+	def __init__(self, session, queue):
 		super().__init__()
-		self.config = config
-
-		self.history = History(config.history_limit)
-		self.transport = TCPTransport(config.host, config.port)
-		self.protocol = TerminatedProtocol()
+		self.session = session
+		self.queue = queue
+		self.status = "disconnected"
 
 	def compose(self) -> ComposeResult:
 		with Container(id="root"):
@@ -57,47 +51,25 @@ class TCPClientApp(App):
 			yield Input(placeholder="type...", id="input")
 
 	async def on_mount(self):
-		# register event callback (NO polling)
-		self.history.set_on_add(self._on_history_add)
+		self.history = self.query_one("#history", HistoryPanel)
+		asyncio.create_task(self.event_loop())
+		await self.session.start()
 
-		asyncio.create_task(self.connection_loop())
+	async def event_loop(self):
+		history = self.query_one("#history", HistoryPanel)
+		status = self.query_one("#status", Static)
 
-	def _on_history_add(self, entry):
-		# safe cross-thread UI update
-		self.call_later(self._push_history, entry)
-
-	def _push_history(self, entry):
-		panel = self.query_one("#history", HistoryPanel)
-		panel.add_entry(entry)
-
-	async def connection_loop(self):
 		while True:
-			try:
-				await self.transport.connect()
-				self.history.add(Direction.INFO, "connected", "")
+			event = await self.queue.get()
 
-				await self.receiver_loop()
+			# always update history
+			history.add_event(event)
 
-			except Exception as e:
-				self.history.add(Direction.ERROR, str(e), "")
-
-				if not self.config.reconnect:
-					return
-
-				await asyncio.sleep(self.config.reconnect_delay)
-
-	async def receiver_loop(self):
-		while True:
-			data = await self.transport.read()
-			msg = self.protocol.feed(data)
-
-			for m in msg:
-				self.history.add(Direction.RX, m, m)
+			# ALSO update status if relevant
+			if event.type.value == "INFO" and event.text in {"connected", "disconnected"}:
+				self.status = event.text
+				status.update(self.status)
 
 	async def on_input_submitted(self, event: Input.Submitted):
-		text = event.value
-
-		await self.transport.send(self.protocol.encode(text))
-		self.history.add(Direction.TX, text, text)
-
+		await self.session.send(event.value)
 		event.input.value = ""

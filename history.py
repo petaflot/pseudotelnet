@@ -2,40 +2,24 @@
 # vim: noet ts=4 number nowrap
 
 from dataclasses import dataclass
-from datetime import datetime
-from typing import List, Callable, Optional
-from config import Direction
+from typing import List
+
+from events import Event
 
 
-@dataclass
+@dataclass(slots=True)
 class HistoryEntry:
+	event: Event
 	ts: float
-	direction: str
-	text: str
-	raw: str
 
 
 class History:
 	def __init__(self, limit: int = 10_000):
 		self.limit = limit
-		self.entries: List[HistoryEntry] = []
-		self._on_add: Optional[Callable[[HistoryEntry], None]] = None
+		self.items: List[HistoryEntry] = []
 
-	def set_on_add(self, cb):
-		self._on_add = cb
+	def add(self, entry: HistoryEntry):
+		self.items.append(entry)
 
-	def add(self, direction: Direction, text: str, raw: str):
-		entry = HistoryEntry(
-			ts=datetime.now().timestamp(),
-			direction=direction.value,
-			text=text,
-			raw=raw,
-		)
-
-		self.entries.append(entry)
-
-		if len(self.entries) > self.limit:
-			self.entries.pop(0)
-
-		if self._on_add:
-			self._on_add(entry)
+		if len(self.items) > self.limit:
+			self.items.pop(0)

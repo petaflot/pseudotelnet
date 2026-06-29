@@ -1,32 +1,30 @@
 #!/usr/bin/env python
 # vim: noet ts=4 number nowrap
 
-import argparse
+import asyncio
 
-from config import Config, InputMode
-from app import TCPClientApp
+from config import Config
+from history import History
+from transport import TCPTransport
+from protocol import CRLFProtocol
+from session import Session
+from app import TCPApp
 
 
-def main():
-	p = argparse.ArgumentParser()
+async def main():
+	queue = asyncio.Queue()
 
-	p.add_argument("--host", default="127.0.0.1")
-	p.add_argument("--port", type=int, default=9001)
+	cfg = Config()
 
-	p.add_argument("--protocol", default="terminated")
-	p.add_argument("--history-file", default="history.json")
+	history = History(cfg.history_limit)
+	transport = TCPTransport(cfg.host, cfg.port)
+	protocol = CRLFProtocol()
 
-	args = p.parse_args()
+	session = Session(transport, protocol, history, queue)
 
-	cfg = Config(
-		host=args.host,
-		port=args.port,
-		protocol=args.protocol,
-		history_file=args.history_file,
-	)
-
-	TCPClientApp(cfg).run()
+	app = TCPApp(session, queue)
+	await app.run_async()
 
 
 if __name__ == "__main__":
-	main()
+	asyncio.run(main())
