@@ -1,11 +1,9 @@
 #!/usr/bin/env python
 # vim: noet ts=4 number nowrap
 
-import json
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from datetime import datetime
-from typing import List
-
+from typing import List, Callable, Optional
 from config import Direction
 
 
@@ -21,48 +19,23 @@ class History:
 	def __init__(self, limit: int = 10_000):
 		self.limit = limit
 		self.entries: List[HistoryEntry] = []
-		self.selected = 0
-		self.search_filter = None
+		self._on_add: Optional[Callable[[HistoryEntry], None]] = None
+
+	def set_on_add(self, cb):
+		self._on_add = cb
 
 	def add(self, direction: Direction, text: str, raw: str):
-		self.entries.append(
-			HistoryEntry(
-				ts=datetime.now().timestamp(),
-				direction=direction.value,
-				text=text,
-				raw=raw,
-			)
+		entry = HistoryEntry(
+			ts=datetime.now().timestamp(),
+			direction=direction.value,
+			text=text,
+			raw=raw,
 		)
+
+		self.entries.append(entry)
 
 		if len(self.entries) > self.limit:
 			self.entries.pop(0)
 
-		self.selected = len(self.entries) - 1
-
-	def clear(self):
-		self.entries.clear()
-		self.selected = 0
-
-	def move(self, delta: int):
-		if not self.entries:
-			return
-		self.selected = max(0, min(len(self.entries) - 1, self.selected + delta))
-
-	def current(self):
-		if not self.entries:
-			return None
-		return self.entries[self.selected]
-
-	def to_json(self) -> str:
-		return json.dumps([asdict(e) for e in self.entries], indent=2)
-
-	def save(self, path: str):
-		with open(path, "w", encoding="utf-8") as f:
-			f.write(self.to_json())
-
-	def load(self, path: str):
-		with open(path, "r", encoding="utf-8") as f:
-			data = json.load(f)
-
-		self.entries = [HistoryEntry(**e) for e in data]
-		self.selected = len(self.entries) - 1 if self.entries else 0
+		if self._on_add:
+			self._on_add(entry)

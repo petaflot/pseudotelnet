@@ -19,23 +19,15 @@ class Direction(Enum):
 	WARN = "WARN"
 	ERROR = "ERROR"
 
-
 @dataclass
 class Config:
 	host: str = "127.0.0.1"
-	port: int = 9999
-
-	input_mode: InputMode = InputMode.SHORT
-
+	port: int = 9001
 	history_limit: int = 10_000
-
 	reconnect: bool = True
 	reconnect_delay: float = 1.0
-
 	timestamps: bool = True
-
-	auto_scroll: bool = True
-
-	history_file: str = "history.json"
-
 	protocol: str = "terminated"
+	input_mode: InputMode = InputMode.SHORT
+	auto_scroll: bool = True
+	history_file: str = "history.json"
