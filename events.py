@@ -1,0 +1,22 @@
+#!/usr/bin/env python
+# vim: noet ts=4 number nowrap
+
+from dataclasses import dataclass
+from enum import Enum, auto
+
+
+class EventType(Enum):
+	TX = auto()
+	RX = auto()
+	INFO = auto()
+	ERROR = auto()
+	CONNECT = auto()
+	DISCONNECT = auto()
+
+
+@dataclass(slots=True)
+class Event:
+	type: EventType
+	text: str
+	raw: bytes | None = None
+	ts: float = 0.0

@@ -2,8 +2,7 @@
 # vim: noet ts=4 number nowrap
 
 import asyncio
-
-from textual.app import App, ComposeResult
+from textual.app import App
 from textual.containers import Container
 from textual.widgets import Input, Static
 
@@ -18,57 +17,36 @@ class TCPApp(App):
 		grid-rows: 1fr auto auto;
 		height: 100%;
 	}
-
-	#history {
-		border: round $surface;
-	}
-
-	#status {
-		height: 1;
-		background: $boost;
-	}
-
-	#input {
-		height: 3;
-		border: round $accent;
-	}
 	"""
 
-	BINDINGS = [
-		("ctrl+c", "quit", "Quit"),
-	]
-
-	def __init__(self, session, queue):
+	def __init__(self, store, session):
 		super().__init__()
+		self.store = store
 		self.session = session
-		self.queue = queue
-		self.status = "disconnected"
 
-	def compose(self) -> ComposeResult:
+	def compose(self):
 		with Container(id="root"):
 			yield HistoryPanel(id="history")
 			yield Static("disconnected", id="status")
-			yield Input(placeholder="type...", id="input")
+			yield Input(id="input")
 
 	async def on_mount(self):
 		self.history = self.query_one("#history", HistoryPanel)
-		asyncio.create_task(self.event_loop())
+		self.status = self.query_one("#status", Static)
+		self.input = self.query_one("#input", Input)
+
+		self.store.subscribe(self.on_state)
+
 		await self.session.start()
 
-	async def event_loop(self):
-		history = self.query_one("#history", HistoryPanel)
-		status = self.query_one("#status", Static)
+		# focus input on startup
+		self.set_focus(self.input)
 
-		while True:
-			event = await self.queue.get()
-
-			# always update history
-			history.add_event(event)
-
-			# ALSO update status if relevant
-			if event.type.value == "INFO" and event.text in {"connected", "disconnected"}:
-				self.status = event.text
-				status.update(self.status)
+	def on_state(self, state):
+		self.status.update(state.status)
+		self.history.clear()
+		for e in state.history[-200:]:
+			self.history.add_event(e)
 
 	async def on_input_submitted(self, event: Input.Submitted):
 		await self.session.send(event.value)

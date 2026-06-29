@@ -3,26 +3,30 @@
 
 import asyncio
 
-from config import Config
-from history import History
+from store import Store
 from transport import TCPTransport
-from protocol import CRLFProtocol
+from protocol import Protocol
 from session import Session
 from app import TCPApp
+from config import Config
 
 
 async def main():
-	queue = asyncio.Queue()
-
+	store = Store()
 	cfg = Config()
 
-	history = History(cfg.history_limit)
 	transport = TCPTransport(cfg.host, cfg.port)
-	protocol = CRLFProtocol()
+	protocol = Protocol()
 
-	session = Session(transport, protocol, history, queue)
+	session = Session(
+		transport,
+		protocol,
+		store,
+		reconnect=cfg.reconnect,
+		delay=cfg.reconnect_delay
+	)
 
-	app = TCPApp(session, queue)
+	app = TCPApp(store, session)
 	await app.run_async()
 
 
