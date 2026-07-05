@@ -3,7 +3,7 @@
 
 from dataclasses import dataclass, field
 from typing import List
-from events import Event
+from pseudotelnet.events import Event
 
 
 @dataclass

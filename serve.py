@@ -7,6 +7,8 @@ logger = logging.getLogger(__name__)
 
 TERMINATOR = b"\r\n"
 
+from q import q
+
 class PocServer(quart.Quart):
 	@classmethod
 	async def init(cls, name = 'PocServer'):
@@ -14,9 +16,9 @@ class PocServer(quart.Quart):
 		return self
 
 	def __init__(self, name):
-		super().__init__(str(name)) # this is quart.Quart.__init__() NOTE upstream Quart should accept bytes!
+		super().__init__(str(name))
 		self.name = name
-		self.host, self.port = '0.0.0.0', 9001
+		self.host, self.port = '0.0.0.0', 9876
 
 		self.background_tasks = set()
 
@@ -30,22 +32,41 @@ class PocServer(quart.Quart):
 		# start listening web server (stats, etc)
 		await self.run_task(host=self.host,port=self.port+1)
 
+
 	async def telnet_server(self):
 		async def handle(reader, writer):
+			async def output_loop():
+				try:
+					while True:
+						msg = b"ping"+TERMINATOR
+						writer.write(msg)
+						await writer.drain()
+						print(f"TX: {msg.rstrip().decode('utf-8')!r}")
+						await asyncio.sleep(5)
+				except ConnectionResetError:
+					print(f"connection lost")
+				finally:
+					writer.close()
+					await writer.wait_closed()
+
 			addr = writer.get_extra_info('peername')
 			print(f"INFO: {addr} connected")
+
+			task = asyncio.create_task(output_loop())
 		
 			try:
 				while True:
-					msg = b"ping\r\n"
-					writer.write(msg)
-					await writer.drain()
-					print(f"TX: {msg.rstrip().decode('utf-8')!r}")
 					msg = (await reader.readuntil(TERMINATOR)).rstrip()
+					q("PocServer handle()", msg)
 					print(f"RX: {msg.decode('utf-8')!r}")
+					if msg == b'ping':
+						writer.write( msg := b"pong"+TERMINATOR)
+						print(f"TX: {msg.rstrip().decode('utf-8')!r}")
 		
 			except asyncio.IncompleteReadError:
 				print("client disconnected")
+			except ConnectionResetError:
+				print(f"connection lost")
 			finally:
 				writer.close()
 				await writer.wait_closed()
@@ -72,6 +93,7 @@ class PocServer(quart.Quart):
 async def main():
 	S = await PocServer.init()
 	await S.run()
+
 
 if __name__ == '__main__':
 	asyncio.run( main() )

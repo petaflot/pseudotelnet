@@ -21,5 +21,5 @@ class EventType(Enum):
 class Event:
 	type: EventType
 	text: str
-	raw: bytes | None = None
+	raw: tuple | None = None	# holds: (transaction instance, async for res in Query.now() )
 	ts: float = 0.0

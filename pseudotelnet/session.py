@@ -3,13 +3,14 @@
 
 import asyncio
 import time
-from events import Event, EventType
+from pseudotelnet.events import Event, EventType
+import bytes_as_braille as bab
 
+from q import q
 
 class Session:
-	def __init__(self, transport, protocol, store, reconnect=True, delay=3):
+	def __init__(self, transport, store, reconnect=True, delay=3):
 		self.transport = transport
-		self.protocol = protocol
 		self.store = store
 		self.reconnect = reconnect
 		self.delay = delay
@@ -37,11 +38,12 @@ class Session:
 
 	async def rx_loop(self):
 		while True:
-			data = await self.transport.recv()
-			text = self.protocol.decode(data)
+			ref_id, data, extra_stuff = await self.transport.recv()
+			text = bab.to_braille(data)
 			await self.store.dispatch(Event(EventType.RX, text, data, time.time()))
 
-	async def send(self, text: str):
-		data = self.protocol.encode(text)
+	async def send(self, text: tuple):
+		data = [self.transport.encode(t) for t in text]
+		#q("Session.send()", data)
 		await self.transport.send(data)
-		await self.store.dispatch(Event(EventType.TX, text, data, time.time()))
+		await self.store.dispatch(Event(EventType.TX, '|'.join(text), data, time.time()))

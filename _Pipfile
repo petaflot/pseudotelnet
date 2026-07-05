@@ -1,0 +1,11 @@
+[[source]]
+name = "pseudotelnet"
+url = "https://pseudotelnet.org/"
+verify_ssl = true
+
+[dev-packages]
+
+[packages]
+
+[requires]
+python_version = "3.12.12"	# maybe lower
