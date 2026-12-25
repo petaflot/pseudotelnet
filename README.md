@@ -85,4 +85,4 @@ One should be able to safely add:
 
 ## Notes
 
-started with https://chatgpt.com/c/6a421e65-6a98-83eb-ba14-268d5d84ee67
+started with ChatGPT, worked by hand, then improved with Claude.

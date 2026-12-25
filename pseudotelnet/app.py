@@ -23,6 +23,7 @@ class FDXApp(App):
 	def __init__(self, session):
 		super().__init__()
 		self.session = session
+		self.n_shown = 0	# how many events of state.history were passed to the history panel
 
 	def compose(self):
 		with Container(id="root"):
@@ -43,12 +44,18 @@ class FDXApp(App):
 
 	def on_state(self, state):
 		self.status.update(state.status)
-		# NOTE this seems very dirty... bad ChatGPT, bad!
-		self.history.clear()
-		for e in state.history[-20:]:
-			self.history.add_event(e)
+		# only pass on what is new: a status change alone must not touch the history (nor scroll it)
+		new = state.history[self.n_shown:]
+		if new:
+			self.n_shown = len(state.history)
+			self.history.add_events(new)
 
 	async def on_input_submitted(self, event: Input.Submitted):
+		if not event.value.strip():	# nothing to send: go back to the end of the history instead
+			event.input.value = ""
+			self.history.follow()
+			return
+
 		# TODO send context!
 		#q("on_input_submitted()", (event.value,))
 		await self.session.send(('context', event.value,))
