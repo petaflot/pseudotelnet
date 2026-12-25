@@ -28,10 +28,12 @@ class TCPTransport:
 
 	async def send(self, data: tuple, *args, **kwargs):
 		#q("TCPTransport.send()", data)
-		try:
-			await send( self.writer, rune, data, action, pri, prefix, suffix, when, seek, sort)
-		except AttributeError:	# disconnected from server or sth
-			pass	# TODO EventType.ERROR!
+		if self.writer is None:	# not connected yet
+			return	# TODO EventType.ERROR!
+		# the protocol refuses payloads of less than 2 bytes: pad with spaces, the server strips them
+		data = [d.ljust(2) for d in data]
+		# NOTE send() is synchronous, only drain() is awaited
+		send( self.writer, rune, data, action, pri, prefix, suffix, when, seek, sort)
 		await self.writer.drain()
 
 	async def recv(self):

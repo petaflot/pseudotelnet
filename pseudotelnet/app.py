@@ -45,7 +45,7 @@ class FDXApp(App):
 		self.status.update(state.status)
 		# NOTE this seems very dirty... bad ChatGPT, bad!
 		self.history.clear()
-		for e in state.history[-200:]:
+		for e in state.history[-20:]:
 			self.history.add_event(e)
 
 	async def on_input_submitted(self, event: Input.Submitted):
